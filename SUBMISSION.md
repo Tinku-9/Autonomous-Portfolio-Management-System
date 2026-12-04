@@ -3,8 +3,8 @@
 **Submission Header:** Problem 5 – Autonomous Portfolio Management System  
 **Candidate Name:** Thinakkar T  
 **Institution & Roll Identifier:** Vellore Institute of Technology Chennai | 23BCE1751  
-**GitHub Repository Link:** `<PUBLIC_GITHUB_REPO_URL>`  
-**Target Commit Hash:** `<EXACT_FROZEN_GIT_SHA>`  
+**GitHub Repository Link:** `https://github.com/Tinku-9/Autonomous-Portfolio-Management-System`  
+**Target Commit Hash:** `b7c09d1c3201f849fb53f34be1c533dc2c7e9921`  
 
 ---
 
