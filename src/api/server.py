@@ -74,6 +74,7 @@ def _serialize_summary_payload(res: SimulationResult) -> Dict[str, Any]:
             "unsuitable_trades": a.unsuitable_trades,
             "ips": a.ips,
             "final_weights": a.final_weights,
+            "policy_headroom": a.policy_headroom,
         }
         for a in res.accounts
     ]
@@ -85,6 +86,7 @@ def _serialize_summary_payload(res: SimulationResult) -> Dict[str, Any]:
             "archetype": a.archetype,
             "ips": a.ips,
             "final_weights": a.final_weights,
+            "policy_headroom": a.policy_headroom,
             "nav_history": a.nav_history,
             "drawdown_history": a.drawdown_history,
             "events": a.events[:100],

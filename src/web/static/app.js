@@ -33,6 +33,16 @@ const fmtMoney = (v) =>
   "$" + Number(v || 0).toLocaleString("en-US", { maximumFractionDigits: 0 });
 
 const fmtPct = (v) => `${Number(v) >= 0 ? "+" : ""}${Number(v).toFixed(2)}%`;
+const policyLabels = {
+  single_asset: "Single position",
+  sector: "Sector concentration",
+  equity: "Equity allocation",
+  cash_reserve: "Cash reserve",
+};
+
+function tightestHeadroom(headroom) {
+  return Object.entries(headroom || {}).sort((a, b) => a[1] - b[1])[0] || null;
+}
 
 function renderLineChart(containerId, seriesList, ySuffix = "", refLine = null) {
   const box = document.getElementById(containerId);
@@ -138,6 +148,12 @@ function renderAccountsTable() {
         <td>${a.max_drawdown_pct.toFixed(2)}%</td>
         <td>${a.total_trades}</td>
         <td>${a.compliance_interventions}</td>
+        ${(() => {
+          const tightest = tightestHeadroom(a.policy_headroom);
+          const value = tightest ? tightest[1] : null;
+          const tone = value === null ? "" : value < 0 ? "buffer-bad" : value < 2 ? "buffer-tight" : "buffer-good";
+          return `<td class="${tone}" title="${tightest ? policyLabels[tightest[0]] : "No policy data"}">${value === null ? "—" : `${value >= 0 ? "+" : ""}${value.toFixed(2)} pp`}</td>`;
+        })()}
         <td class="${a.compliance_breaches === 0 && a.unsuitable_trades === 0 ? "badge-ok" : "badge-bad"}">${a.compliance_breaches + a.unsuitable_trades}</td>
       </tr>`
     )
@@ -230,6 +246,22 @@ async function selectAccount(accountId) {
     .sort((a, b) => b[1] - a[1])
     .map(([sym, w]) => `<span class="weight-chip"><strong>${sym}</strong>: ${w.toFixed(1)}%</span>`)
     .join("");
+
+  const headroom = acc.policy_headroom || {};
+  const tightest = tightestHeadroom(headroom);
+  const badge = document.getElementById("tightestPolicyBadge");
+  const headroomBox = document.getElementById("policyHeadroom");
+  badge.textContent = tightest ? `${policyLabels[tightest[0]]}: ${tightest[1] >= 0 ? "+" : ""}${tightest[1].toFixed(2)} pp` : "No policy data";
+  headroomBox.innerHTML = Object.entries(policyLabels).map(([key, label]) => {
+    const value = headroom[key];
+    if (typeof value !== "number") return "";
+    const risk = value < 0 ? "breach" : value < 2 ? "tight" : "clear";
+    const width = Math.max(2, Math.min(100, Math.abs(value) * 4));
+    return `<div class="policy-meter" data-risk="${risk}" title="Remaining policy room: ${value.toFixed(2)} percentage points">
+      <div class="policy-meter-label"><span>${label}</span><span class="policy-meter-value">${value >= 0 ? "+" : ""}${value.toFixed(2)} pp</span></div>
+      <div class="policy-track"><div class="policy-fill" style="width:${width}%"></div></div>
+    </div>`;
+  }).join("");
 
   renderAuditLog(acc.events || []);
 }

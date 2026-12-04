@@ -22,7 +22,7 @@ From a wealth-manager's viewpoint, the platform runs daily end-to-end portfolio 
 **Trade-Off**: Instead of invoking live LLM APIs inside the 25,200-step trading loop (high latency, non-deterministic, offline risk), we engineered deterministic domain agents guarded by a mathematical compliance kernel.
 
 ## 3. User Interface Design
-A FastAPI + zero-build dashboard displays safety KPIs, a filterable 50-account table, NAV and drawdown charts, benchmarks, veto logs, CSV uploads, stress runs, and a downloadable six-run audit (three regimes × two seeds).
+A FastAPI dashboard shows portfolio and benchmark charts, per-account IPS headroom, veto logs, CSV/JSON feeds, and a downloadable six-run audit (three regimes × two seeds).
 
 ## 4. System Architecture & Technical Approach
 Five decoupled agents communicate via typed domain schemas (`src/domain/models.py`):

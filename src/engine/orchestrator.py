@@ -268,9 +268,26 @@ class PortfolioSimulationOrchestrator:
             turnover_pct = (traded_volume[acc.account_id] / max(avg_nav, 1.0)) * 100.0
 
             final_weights: Dict[str, float] = {"CASH": round((acc.cash / final_nav) * 100.0, 2) if final_nav > 0 else 100.0}
+            nav_denominator = max(final_nav, 1e-12)
+            max_single_weight = 0.0
+            equity_weight = 0.0
+            sector_weights: Dict[str, float] = defaultdict(float)
             for sym, qty in sorted(acc.holdings.items()):
                 if qty > 1e-6 and sym in last_prices and final_nav > 0:
-                    final_weights[sym] = round((qty * last_prices[sym] / final_nav) * 100.0, 2)
+                    weight = qty * last_prices[sym] / nav_denominator
+                    final_weights[sym] = round(weight * 100.0, 2)
+                    max_single_weight = max(max_single_weight, weight)
+                    asset = self.asset_map[sym]
+                    sector_weights[asset.sector] += weight
+                    if asset.asset_class == AssetClass.EQUITY:
+                        equity_weight += weight
+
+            policy_headroom = {
+                "single_asset": round((acc.ips.max_single_asset_weight - max_single_weight) * 100.0, 2),
+                "sector": round((acc.ips.max_sector_weight - max(sector_weights.values(), default=0.0)) * 100.0, 2),
+                "equity": round((acc.ips.max_equity_weight - equity_weight) * 100.0, 2),
+                "cash_reserve": round((acc.cash / nav_denominator - acc.ips.min_cash_ratio) * 100.0, 2),
+            }
 
             summaries.append(
                 AccountSummary(
@@ -295,6 +312,7 @@ class PortfolioSimulationOrchestrator:
                     unsuitable_trades=account_unsuitable[acc.account_id],
                     ips=asdict(acc.ips),
                     final_weights=final_weights,
+                    policy_headroom=policy_headroom,
                     nav_history=nav_histories[acc.account_id],
                     drawdown_history=dd_histories[acc.account_id],
                     cash_weight_history=cash_w_histories[acc.account_id],

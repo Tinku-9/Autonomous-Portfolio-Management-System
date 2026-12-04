@@ -232,6 +232,7 @@ class AccountSummary:
     unsuitable_trades: int
     ips: Dict[str, object]
     final_weights: Dict[str, float]
+    policy_headroom: Dict[str, float]
     nav_history: List[float]
     drawdown_history: List[float]
     cash_weight_history: List[float]
