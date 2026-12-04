@@ -122,6 +122,4 @@ tests/            Unit, invariant, property, and adversarial checks
 SUBMISSION.md     Eight-section challenge report (max 800 words)
 ```
 
-## Submission checklist
 
-Before the challenge freeze, replace `<PUBLIC_GITHUB_REPO_URL>` and `<EXACT_FROZEN_GIT_SHA>` in `SUBMISSION.md`. Keep the submitted branch unchanged after the published cutoff.
