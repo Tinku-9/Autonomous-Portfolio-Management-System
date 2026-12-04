@@ -28,6 +28,9 @@ dev = [
     "hypothesis==6.122.3",
 ]
 
+[tool.vercel]
+entrypoint = "src.api.server:app"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
