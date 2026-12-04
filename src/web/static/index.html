@@ -41,6 +41,30 @@
       <div class="regime-strip" id="regimeStrip" aria-label="Market regime distribution"></div>
     </section>
 
+    <section class="panel audit-panel" aria-labelledby="auditHeading">
+      <div class="panel-header audit-header">
+        <div>
+          <span class="eyebrow">REPEATABLE SAFETY CHECK</span>
+          <h2 id="auditHeading">Scenario assurance matrix</h2>
+          <p class="audit-description">Six independent 50-account, 504-day runs across normal, crash, and adversarial markets.</p>
+        </div>
+        <div class="audit-actions">
+          <button id="auditBtn" class="btn-secondary">Run 6-run audit</button>
+          <button id="downloadAuditBtn" class="btn-secondary" hidden>Download JSON</button>
+        </div>
+      </div>
+      <div class="audit-progress-row">
+        <progress id="auditProgress" max="6" value="0" aria-label="Audit progress"></progress>
+        <span id="auditProgressText" role="status" aria-live="polite">Ready · seeds 42 and 123</span>
+      </div>
+      <div class="table-wrap audit-table-wrap">
+        <table>
+          <thead><tr><th>Scenario</th><th>Seed</th><th>Account-days</th><th>Runtime</th><th>Mean Sharpe</th><th>Max mean DD</th><th>Breaches</th><th>Unsuitable</th><th>Gate</th></tr></thead>
+          <tbody id="auditResultsBody"><tr><td colspan="9" class="audit-empty">Run the audit to build a reproducible safety summary.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
     <section class="kpi-grid" id="kpiGrid">
       <div class="kpi-card highlight-safe">
         <span class="kpi-label">Compliance Breaches</span>

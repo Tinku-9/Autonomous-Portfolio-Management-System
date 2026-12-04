@@ -77,6 +77,20 @@ def _serialize_summary_payload(res: SimulationResult) -> Dict[str, Any]:
         }
         for a in res.accounts
     ]
+    # Include chart inputs in the same response as the aggregate report. Vercel may
+    # route the next request to another function instance, where in-memory state is absent.
+    account_details = [
+        {
+            "account_id": a.account_id,
+            "archetype": a.archetype,
+            "ips": a.ips,
+            "final_weights": a.final_weights,
+            "nav_history": a.nav_history,
+            "drawdown_history": a.drawdown_history,
+            "events": a.events[:100],
+        }
+        for a in res.accounts
+    ]
 
     # Sample regime timeline into concise regime distribution
     regime_counts: Dict[str, int] = {}
@@ -108,6 +122,7 @@ def _serialize_summary_payload(res: SimulationResult) -> Dict[str, Any]:
         "regimes": res.regimes,
         "benchmarks": [asdict(b) for b in res.benchmarks],
         "accounts": light_accounts,
+        "account_details": account_details,
         "compliance_log_sample": res.compliance_log_sample[:100],
     }
 

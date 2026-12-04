@@ -22,7 +22,7 @@ From a wealth-manager's viewpoint, the platform runs daily end-to-end portfolio 
 **Trade-Off**: Instead of invoking live LLM APIs inside the 25,200-step trading loop (high latency, non-deterministic, offline risk), we engineered deterministic domain agents guarded by a mathematical compliance kernel.
 
 ## 3. User Interface Design
-A FastAPI + zero-build dark-mode dashboard (`src/web/static/`) displays executive KPIs (0 breaches, 0 unsuitable trades, AUM, Sharpe, p99 latency), a filterable 50-account table, normalized NAV vs. 60/40 and 1/N SVG charts, IPS drawdown ceiling audits, compliance veto logs, and live stress-test / CSV-upload controls.
+A FastAPI + zero-build dashboard displays safety KPIs, a filterable 50-account table, NAV and drawdown charts, benchmarks, veto logs, CSV uploads, stress runs, and a downloadable six-run audit (three regimes × two seeds).
 
 ## 4. System Architecture & Technical Approach
 Five decoupled agents communicate via typed domain schemas (`src/domain/models.py`):
@@ -54,7 +54,8 @@ Max accounting residual across 75,600 scenario account-days: `0.00e+00`.
 ## 7. Trade-Off Analysis & Scalability Limits
 - **Trade-Off**: Sequential SLSQP prioritizes exact constraint feasibility over raw speed (~33s for 50 accounts). Subspace reduction and analytical Jacobians eliminated degenerate bounds and cut solver latency.
 - **10x Scale Bottleneck (500+ Accounts)**: Per-account SLSQP solves scale linearly and become CPU-bound. **Remediation**: Bucket accounts by IPS profile or parallelize independent solves via `ProcessPoolExecutor` / Ray with shared covariance factorization.
+- **Hosting Runtime**: Vercel currently requires Python 3.12+; its hosted demo uses 3.12 while CI and reported benchmarks use Python 3.10.5.
 
 ## 8. AI Assistance Audit Log (Mandatory)
-- **Tools Utilized**: Antigravity AI coding assistant (Gemini 4 Hydrogen) for architecture scaffolding, optimization logic, and test generation.
+- **Tools Utilized**: Antigravity AI (Gemini 4 Hydrogen) for architecture, optimization, and test scaffolding; OpenAI Codex for dashboard, Vercel configuration, and audit reporting.
 - **Diagnosed Flaw & Fix**: Initial runs flagged `202` unsuitable trades on `ACC-038` after a mid-horizon ESG IPS tightening on Day 302. Diagnosis showed `ComplianceGuardAgent` rounded full-exit sell quantities (`round(qty, 6)`), leaving `~4e-7` residual shares—above the `1e-9` audit check yet below the `1e-6` dust threshold. Fixed by preserving exact held quantities on full liquidations and snapping sub-`1e-6` remainders to zero on settlement, achieving `0` unsuitable trades.

@@ -206,6 +206,18 @@ tbody tr:hover, tbody tr.selected { background: rgba(56, 189, 248, 0.12); }
 .regime-strip { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 7px; z-index: 1; }
 .regime-chip { padding: 4px 8px; border: 1px solid rgba(143,165,164,.18); border-radius: 99px; background: rgba(8,13,20,.42); color: #a9bcba; font-size: 10px; }
 .regime-chip strong { margin-left: 4px; color: var(--text); }
+.audit-panel { border-color: #304a49; }
+.audit-header { align-items: flex-end; }
+.audit-header h2 { margin-top: 5px; font-size: 17px; }
+.audit-description { margin-top: 4px; color: var(--muted); font-size: 12px; }
+.audit-actions { display: flex; gap: 8px; }
+.audit-progress-row { display: flex; align-items: center; gap: 12px; margin: 10px 0 12px; color: var(--muted); font-size: 11px; }
+.audit-progress-row progress { width: min(300px, 45%); height: 7px; accent-color: var(--accent); }
+.audit-table-wrap { max-height: 240px; }
+.audit-empty { color: var(--muted); text-align: center; padding: 16px; }
+.audit-pass { color: var(--green); font-weight: 700; }
+.audit-fail { color: var(--red); font-weight: 700; }
+.audit-btn-running { opacity: .6; cursor: wait; }
 .kpi-card { transition: transform .18s ease, border-color .18s ease; }
 .kpi-card:hover { transform: translateY(-2px); border-color: #42605d; }
 .chart-box { background: linear-gradient(180deg, rgba(22,36,49,.55), rgba(8,13,20,.75)); }
@@ -220,4 +232,8 @@ tbody tr { transition: background .14s ease; }
   .topbar { padding: 14px; }
   .controls { width: 100%; }
   .controls select { min-width: 0; flex: 1; }
+  .audit-header { align-items: flex-start; }
+  .audit-actions { width: 100%; flex-wrap: wrap; }
+  .audit-progress-row { align-items: flex-start; flex-direction: column; }
+  .audit-progress-row progress { width: 100%; }
 }

@@ -2,6 +2,7 @@ const state = {
   report: null,
   selectedAccountId: "ACC-001",
   accountRequest: 0,
+  auditResults: [],
 };
 
 function setRunState(message, status = "ready") {
@@ -184,9 +185,15 @@ async function selectAccount(accountId) {
   const requestId = ++state.accountRequest;
   state.selectedAccountId = accountId;
   renderAccountsTable();
-  const res = await fetch(`/api/accounts/${encodeURIComponent(accountId)}`);
-  if (!res.ok) return;
-  const payload = await res.json();
+  const cachedAccount = state.report?.account_details?.find((item) => item.account_id === accountId);
+  let payload;
+  if (cachedAccount) {
+    payload = { account: cachedAccount, benchmarks: state.report.benchmarks };
+  } else {
+    const res = await fetch(`/api/accounts/${encodeURIComponent(accountId)}`);
+    if (!res.ok) return;
+    payload = await res.json();
+  }
   if (requestId !== state.accountRequest) return;
   const acc = payload.account;
 
@@ -242,7 +249,11 @@ async function loadLatest() {
 
 async function runSimulation() {
   const btn = document.getElementById("runBtn");
+  const auditBtn = document.getElementById("auditBtn");
+  const uploadInput = document.getElementById("feedUpload");
   btn.disabled = true;
+  auditBtn.disabled = true;
+  uploadInput.disabled = true;
   btn.textContent = "Running...";
   setRunState("Agents evaluating portfolios", "running");
   try {
@@ -262,11 +273,124 @@ async function runSimulation() {
     setRunState(error.message || "Simulation failed", "error");
   } finally {
     btn.disabled = false;
+    auditBtn.disabled = false;
+    uploadInput.disabled = false;
     btn.textContent = "Run Simulation";
   }
 }
 
+function renderAuditResults() {
+  const tbody = document.getElementById("auditResultsBody");
+  if (!state.auditResults.length) {
+    tbody.innerHTML = "<tr><td colspan='9' class='audit-empty'>Run the audit to build a reproducible safety summary.</td></tr>";
+    return;
+  }
+  tbody.innerHTML = state.auditResults.map((row) => `<tr>
+    <td>${row.scenario}</td><td>${row.seed}</td><td>${row.account_days.toLocaleString()}</td>
+    <td>${row.runtime_seconds.toFixed(2)}s</td><td>${row.mean_sharpe.toFixed(2)}</td>
+    <td>${row.mean_max_drawdown_pct.toFixed(2)}%</td><td>${row.breaches}</td><td>${row.unsuitable}</td>
+    <td class="${row.passed ? "audit-pass" : "audit-fail"}">${row.passed ? "PASS" : "FAIL"}</td>
+  </tr>`).join("");
+}
+
+async function runScenarioAudit() {
+  const auditBtn = document.getElementById("auditBtn");
+  const runBtn = document.getElementById("runBtn");
+  const uploadInput = document.getElementById("feedUpload");
+  const downloadBtn = document.getElementById("downloadAuditBtn");
+  const progress = document.getElementById("auditProgress");
+  const progressText = document.getElementById("auditProgressText");
+  const baseSeed = parseInt(document.getElementById("seedInput").value || "42", 10);
+  const seeds = [baseSeed, (baseSeed + 81) % 1_000_001];
+  const scenarios = ["normal", "crash", "adversarial"];
+  const plan = seeds.flatMap((seed) => scenarios.map((scenario) => ({ seed, scenario })));
+  const previousReport = state.report;
+  let lastReport = null;
+
+  auditBtn.disabled = true;
+  auditBtn.classList.add("audit-btn-running");
+  runBtn.disabled = true;
+  uploadInput.disabled = true;
+  downloadBtn.hidden = true;
+  state.auditResults = [];
+  progress.max = plan.length;
+  progress.value = 0;
+  renderAuditResults();
+
+  try {
+    for (let i = 0; i < plan.length; i += 1) {
+      const { scenario, seed } = plan[i];
+      progressText.textContent = `Run ${i + 1}/${plan.length} · ${scenario} · seed ${seed}`;
+      setRunState(`Assurance audit ${i + 1}/${plan.length}`, "running");
+      const res = await fetch("/api/simulate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ accounts: 50, days: 504, seed, scenario, rebalance_freq: 5 }),
+      });
+      if (!res.ok) {
+        const error = await res.json();
+        throw new Error(error.detail || `Audit run ${i + 1} failed.`);
+      }
+      const report = await res.json();
+      lastReport = report;
+      const passed = report.total_accounts === 50 && report.total_days === 504 &&
+        report.total_compliance_breaches === 0 && report.total_unsuitable_trades === 0 &&
+        report.max_accounting_residual < 1e-6 && report.min_cash_observed >= 0;
+      state.auditResults.push({
+        scenario, seed, account_days: report.total_account_days,
+        runtime_seconds: report.runtime_seconds, mean_sharpe: report.mean_sharpe,
+        mean_max_drawdown_pct: report.mean_max_drawdown_pct,
+        breaches: report.total_compliance_breaches, unsuitable: report.total_unsuitable_trades, passed,
+      });
+      progress.value = i + 1;
+      renderAuditResults();
+    }
+
+    const passedCount = state.auditResults.filter((row) => row.passed).length;
+    progressText.textContent = `${passedCount}/${plan.length} runs passed · ${state.auditResults.reduce((sum, row) => sum + row.account_days, 0).toLocaleString()} account-days`;
+    downloadBtn.hidden = false;
+    if (lastReport) {
+      renderReport(lastReport);
+      await selectAccount(state.selectedAccountId);
+    }
+    setRunState(`${passedCount}/${plan.length} assurance runs passed`, passedCount === plan.length ? "ready" : "error");
+  } catch (error) {
+    progressText.textContent = `${state.auditResults.length}/${plan.length} completed · ${error.message || "audit failed"}`;
+    setRunState("Assurance audit failed", "error");
+    if (lastReport) {
+      renderReport(lastReport);
+      await selectAccount(state.selectedAccountId);
+    } else if (previousReport) {
+      renderReport(previousReport);
+    }
+    if (state.auditResults.length) downloadBtn.hidden = false;
+  } finally {
+    auditBtn.disabled = false;
+    auditBtn.classList.remove("audit-btn-running");
+    runBtn.disabled = false;
+    uploadInput.disabled = false;
+  }
+}
+
+function downloadAuditResults() {
+  const payload = {
+    generated_at_utc: new Date().toISOString(),
+    configuration: { accounts: 50, trading_days: 504, account_days_per_run: 25200, seeds: [...new Set(state.auditResults.map((row) => row.seed))], scenarios: [...new Set(state.auditResults.map((row) => row.scenario))] },
+    results: state.auditResults,
+    all_runs_passed: state.auditResults.length === 6 && state.auditResults.every((row) => row.passed),
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "yubi-p5-scenario-assurance.json";
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 document.getElementById("runBtn").addEventListener("click", runSimulation);
+document.getElementById("auditBtn").addEventListener("click", runScenarioAudit);
+document.getElementById("downloadAuditBtn").addEventListener("click", downloadAuditResults);
 document.getElementById("searchInput").addEventListener("input", renderAccountsTable);
 document.getElementById("archetypeFilter").addEventListener("change", renderAccountsTable);
 document.getElementById("feedUpload").addEventListener("change", async (e) => {
@@ -275,7 +399,10 @@ document.getElementById("feedUpload").addEventListener("change", async (e) => {
   const form = new FormData();
   form.append("file", file);
   const btn = document.getElementById("runBtn");
+  const auditBtn = document.getElementById("auditBtn");
   btn.disabled = true;
+  auditBtn.disabled = true;
+  document.getElementById("feedUpload").disabled = true;
   setRunState(`Analyzing ${file.name}`, "running");
   try {
     const res = await fetch("/api/simulate/upload", { method: "POST", body: form });
@@ -291,6 +418,8 @@ document.getElementById("feedUpload").addEventListener("change", async (e) => {
     setRunState(error.message || "Feed upload failed", "error");
   } finally {
     btn.disabled = false;
+    auditBtn.disabled = false;
+    document.getElementById("feedUpload").disabled = false;
     e.target.value = "";
   }
 });
