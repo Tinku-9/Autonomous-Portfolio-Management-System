@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yubi Autonomous Portfolio Engine — Problem 5</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">P5</div>
+      <div>
+        <h1>Autonomous Portfolio Management System</h1>
+        <p class="subtitle">Multi-Agent Continuous Asset Management · 50 Client Accounts · 2-Year Horizon</p>
+      </div>
+    </div>
+    <div class="controls">
+      <select id="scenarioSelect" aria-label="Scenario">
+        <option value="normal">Normal Regime</option>
+        <option value="crash">Crash Stress (-35%)</option>
+        <option value="adversarial">Adversarial (Crash + Liquidity Freeze + Stale Tick)</option>
+      </select>
+      <input id="seedInput" type="number" value="42" min="0" max="999999" title="Deterministic Seed" />
+      <button id="runBtn" class="btn-primary">Run Simulation</button>
+      <label class="btn-secondary upload-label" title="Inject external out-of-sample CSV/JSON market feed">
+        Upload CSV/JSON
+        <input id="feedUpload" type="file" accept=".csv,.json" hidden />
+      </label>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero-panel">
+      <div class="hero-copy">
+        <span class="eyebrow">YUBI ENGINEERING CAMPUS CHALLENGE <i></i> PROBLEM 05</span>
+        <h2>Capital, managed <em>continuously.</em></h2>
+        <p>One market path. Fifty investment policies. Every proposed trade independently checked before execution.</p>
+      </div>
+      <div class="run-state" id="runState" role="status" aria-live="polite"><span class="state-dot"></span><span id="runStateText">Loading latest run</span></div>
+      <div class="regime-strip" id="regimeStrip" aria-label="Market regime distribution"></div>
+    </section>
+
+    <section class="kpi-grid" id="kpiGrid">
+      <div class="kpi-card highlight-safe">
+        <span class="kpi-label">Compliance Breaches</span>
+        <strong class="kpi-value" id="kpiBreaches">—</strong>
+        <span class="kpi-sub">Across 25,200 account-days</span>
+      </div>
+      <div class="kpi-card highlight-safe">
+        <span class="kpi-label">Unsuitable Trades</span>
+        <strong class="kpi-value" id="kpiUnsuitable">—</strong>
+        <span class="kpi-sub">Zero-trust Pre-Trade Guard</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Total AUM (Initial → Final)</span>
+        <strong class="kpi-value" id="kpiAum">—</strong>
+        <span class="kpi-sub" id="kpiTrades">—</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Mean Sharpe / Max DD</span>
+        <strong class="kpi-value" id="kpiSharpe">—</strong>
+        <span class="kpi-sub" id="kpiSortino">—</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Engine Runtime & p99</span>
+        <strong class="kpi-value" id="kpiRuntime">—</strong>
+        <span class="kpi-sub" id="kpiResidual">—</span>
+      </div>
+    </section>
+
+    <section class="two-col">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Account Portfolio vs. Benchmarks</h2>
+          <span class="pill" id="selectedAccountBadge">Select an account</span>
+        </div>
+        <div id="navChart" class="chart-box"></div>
+        <div class="legend-row" id="navLegend"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Drawdown & IPS Ceiling Audit</h2>
+          <span class="pill" id="ipsLimitBadge">Max DD Limit: —</span>
+        </div>
+        <div id="ddChart" class="chart-box"></div>
+        <div id="weightsBar" class="weights-box"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <h2>50 Client Accounts Explorer</h2>
+        <div class="filter-row">
+          <input id="searchInput" type="search" placeholder="Search account ID or archetype..." />
+          <select id="archetypeFilter">
+            <option value="ALL">All Archetypes</option>
+            <option value="CONSERVATIVE_RETIREE">Conservative Retiree</option>
+            <option value="INCOME_FOCUSED">Income Focused</option>
+            <option value="BALANCED_GROWTH">Balanced Growth</option>
+            <option value="AGGRESSIVE_ALPHA">Aggressive Alpha</option>
+            <option value="ESG_INSTITUTIONAL">ESG Institutional</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Account</th>
+              <th>Archetype</th>
+              <th>Initial NAV</th>
+              <th>Final NAV</th>
+              <th>Return</th>
+              <th>Sharpe</th>
+              <th>Max DD</th>
+              <th>Trades</th>
+              <th>Guard Vetoes</th>
+              <th>Breaches</th>
+            </tr>
+          </thead>
+          <tbody id="accountsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="two-col">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Baseline Benchmarks (Same Market Path)</h2>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Benchmark</th>
+                <th>Total Return</th>
+                <th>Ann. Return</th>
+                <th>Ann. Vol</th>
+                <th>Sharpe</th>
+                <th>Max DD</th>
+              </tr>
+            </thead>
+            <tbody id="benchmarksBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Compliance Guard Audit Log</h2>
+          <span class="pill" id="interventionsBadge">0 Interventions</span>
+        </div>
+        <div class="audit-list" id="auditList"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

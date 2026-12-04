@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "yubi-autonomous-portfolio"
+version = "1.0.0"
+description = "Autonomous Multi-Agent Portfolio Management System with Zero-Breach Compliance Invariants (Yubi Challenge P5)"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [
+    { name = "Thinakkar T" }
+]
+dependencies = [
+    "numpy==1.26.4",
+    "scipy==1.13.1",
+    "pandas==2.2.3",
+    "pydantic==2.9.2",
+    "fastapi==0.115.6",
+    "uvicorn==0.34.0",
+    "python-multipart==0.0.20",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==8.3.4",
+    "httpx==0.28.1",
+    "hypothesis==6.122.3",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
